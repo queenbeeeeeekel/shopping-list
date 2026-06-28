@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Shopping List</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --tj-color: #c0392b;
+    --wf-color: #27683a;
+    --accent: #7aab6e;
+    --bg: #f5f4f0;
+    --card: #ffffff;
+    --text: #2c2c2c;
+    --muted: #999;
+    --border: #e8e8e8;
+    --checked-bg: #f5f5f5;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 16px;
+    max-width: 480px;
+    margin: 0 auto;
+    padding-bottom: 60px;
+  }
+
+  /* HEADER */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  h1 { font-size: 1.4rem; font-weight: 700; }
+  .count-badge {
+    font-size: 0.8rem;
+    background: var(--accent);
+    color: white;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 600;
+  }
+
+  /* PROGRESS */
+  .progress-wrap {
+    background: var(--border);
+    border-radius: 20px;
+    height: 6px;
+    margin-bottom: 20px;
+  }
+  .progress-bar {
+    background: var(--accent);
+    height: 6px;
+    border-radius: 20px;
+    transition: width 0.3s ease;
+    width: 0%;
+  }
+
+  /* STORE */
+  .store { margin-bottom: 28px; }
+  .store-header {
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 7px 12px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tj .store-header { background: var(--tj-color); color: white; }
+  .wf .store-header { background: var(--wf-color); color: white; }
+
+  /* SECTION */
+  .section { margin-bottom: 14px; }
+  .section-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 5px;
+    padding-left: 2px;
+  }
+
+  /* ITEMS */
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 12px;
+    background: var(--card);
+    border-radius: 8px;
+    margin-bottom: 5px;
+    border: 1px solid var(--border);
+    transition: opacity 0.2s;
+  }
+  .item.checked {
+    opacity: 0.38;
+    background: var(--checked-bg);
+  }
+  .item.checked .item-label { text-decoration: line-through; }
+
+  .item input[type="checkbox"] {
+    width: 20px; height: 20px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .item-label {
+    flex: 1;
+    font-size: 0.95rem;
+    line-height: 1.3;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .del-btn {
+    background: none;
+    border: none;
+    color: #ddd;
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 2px 4px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .del-btn:hover, .del-btn:active { color: #e57373; }
+
+  /* ADD ROW */
+  .add-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .add-input {
+    flex: 1;
+    padding: 9px 11px;
+    border: 1.5px dashed #ccc;
+    border-radius: 8px;
+    font-size: 0.92rem;
+    background: white;
+    outline: none;
+    -webkit-appearance: none;
+  }
+  .add-input:focus { border-color: var(--accent); border-style: solid; }
+  .add-btn {
+    padding: 9px 14px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* FOOTER ACTIONS */
+  .footer-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .action-btn {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-clear { background: #f0ebe6; color: #888; }
+  .btn-reset { background: #e8f0e8; color: var(--wf-color); }
+
+  .done-msg {
+    text-align: center;
+    font-size: 1rem;
+    color: var(--accent);
+    font-weight: 700;
+    padding: 12px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🛒 Shopping List</h1>
+  <span class="count-badge" id="countBadge">0 / 0</span>
+</div>
+<div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+
+<!-- ═══════════════════ TRADER JOE'S ═══════════════════ -->
+<div class="store tj">
+  <div class="store-header">🔴 Trader Joe's</div>
+
+  <div class="section">
+    <div class="section-label">Frozen</div>
+    <div class="items-list" id="tj-frozen"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'tj-frozen')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Produce</div>
+    <div class="items-list" id="tj-produce"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'tj-produce')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Deli & Meat</div>
+    <div class="items-list" id="tj-deli"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'tj-deli')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Dairy</div>
+    <div class="items-list" id="tj-dairy"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'tj-dairy')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Snacks</div>
+    <div class="items-list" id="tj-snacks"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'tj-snacks')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Beverages</div>
+    <div class="items-list" id="tj-beverages"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'tj-beverages')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Pantry</div>
+    <div class="items-list" id="tj-pantry"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'tj-pantry')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Bakery & Bread</div>
+    <div class="items-list" id="tj-bakery"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'tj-bakery')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Household & Cleaning</div>
+    <div class="items-list" id="tj-household"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'tj-household')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Personal Care</div>
+    <div class="items-list" id="tj-personal"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'tj-personal')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Pet</div>
+    <div class="items-list" id="tj-pet"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'tj-pet')">+ Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ WHOLE FOODS ═══════════════════ -->
+<div class="store wf">
+  <div class="store-header">🟢 Whole Foods</div>
+
+  <div class="section">
+    <div class="section-label">Produce</div>
+    <div class="items-list" id="wf-produce"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'wf-produce')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Meat & Seafood</div>
+    <div class="items-list" id="wf-meat"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'wf-meat')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Deli / Prepared</div>
+    <div class="items-list" id="wf-deli"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'wf-deli')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Cheese</div>
+    <div class="items-list" id="wf-cheese"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'wf-cheese')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Dairy</div>
+    <div class="items-list" id="wf-dairy"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'wf-dairy')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Frozen</div>
+    <div class="items-list" id="wf-frozen"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'wf-frozen')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Bakery & Bread</div>
+    <div class="items-list" id="wf-bakery"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'wf-bakery')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Snacks</div>
+    <div class="items-list" id="wf-snacks"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'wf-snacks')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Beverages</div>
+    <div class="items-list" id="wf-beverages"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'wf-beverages')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Pantry & Canned Goods</div>
+    <div class="items-list" id="wf-pantry"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'wf-pantry')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Condiments & Oils</div>
+    <div class="items-list" id="wf-condiments"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'wf-condiments')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Baking</div>
+    <div class="items-list" id="wf-baking"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'wf-baking')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Breakfast</div>
+    <div class="items-list" id="wf-breakfast"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'wf-breakfast')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Household & Cleaning</div>
+    <div class="items-list" id="wf-household"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'wf-household')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Personal Care</div>
+    <div class="items-list" id="wf-personal"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'wf-personal')">+ Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Pet</div>
+    <div class="items-list" id="wf-pet"></div>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="Add item…">
+      <button class="add-btn" onclick="addFromRow(this, 'wf-pet')">+ Add</button>
+    </div>
+  </div>
+</div>
+
+<div class="done-msg" id="doneMsg">🎉 All done! Great shopping.</div>
+
+<div class="footer-actions">
+  <button class="action-btn btn-clear" onclick="clearChecked()">Remove checked items</button>
+  <button class="action-btn btn-reset" onclick="uncheckAll()">Uncheck all</button>
+</div>
+
+<script>
+// ─── DEFAULT ITEMS ───────────────────────────────────────────
+const DEFAULTS = {
+  'tj-frozen': ['Mini cheeseburgers', 'Pizza mac n cheese'],
+  'wf-snacks': ['Cheddies', 'Pop-Ems – sour cream & onion'],
+  'wf-deli': ['Bacon (Applegate)', 'Applegate chicken & maple sausage', 'Smoked turkey meat', 'Pepperoni', 'Salami'],
+  'wf-cheese': ['Robusto', 'Sharp cheddar', 'Shredded mozzarella'],
+  'wf-bakery': ['Sliced sourdough', 'Panko bread crumbs'],
+  'wf-produce': ['Scallions', 'Limes (2)', 'Cilantro', 'Broccoli florets', 'Cherry tomatoes', 'Baby spinach', 'Fresh corn (6 ears)'],
+  'wf-dairy': ['Sour cream'],
+  'wf-pantry': ['Tortillas', 'Crackers', 'Miso paste', 'Pasta (farfalle, fusilli, gemelli, or cavatappi)'],
+  'wf-condiments': ['BBQ sauce'],
+};
+
+const STORAGE_KEY = 'kelly_shopping_list_v1';
+
+// ─── LOAD / SAVE ─────────────────────────────────────────────
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch(e) { return null; }
+}
+
+function saveState() {
+  const state = {};
+  document.querySelectorAll('.items-list').forEach(list => {
+    state[list.id] = Array.from(list.querySelectorAll('.item')).map(el => ({
+      label: el.querySelector('.item-label').textContent,
+      checked: el.classList.contains('checked')
+    }));
+  });
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+// ─── RENDER ──────────────────────────────────────────────────
+function renderItem(listId, label, checked) {
+  const list = document.getElementById(listId);
+  if (!list) return;
+  const div = document.createElement('div');
+  div.className = 'item' + (checked ? ' checked' : '');
+  div.innerHTML = `
+    <input type="checkbox" ${checked ? 'checked' : ''} onchange="onCheck(this)">
+    <span class="item-label" onclick="toggleItem(this.parentElement)">${label}</span>
+    <button class="del-btn" onclick="deleteItem(this)" aria-label="Remove">✕</button>
+  `;
+  list.appendChild(div);
+}
+
+function initList() {
+  const saved = loadState();
+  const allIds = Array.from(document.querySelectorAll('.items-list')).map(l => l.id);
+
+  allIds.forEach(id => {
+    const list = document.getElementById(id);
+    list.innerHTML = '';
+    if (saved && saved[id]) {
+      saved[id].forEach(entry => renderItem(id, entry.label, entry.checked));
+    } else if (DEFAULTS[id]) {
+      DEFAULTS[id].forEach(label => renderItem(id, label, false));
+    }
+  });
+  updateProgress();
+}
+
+// ─── INTERACTIONS ─────────────────────────────────────────────
+function toggleItem(el) {
+  const cb = el.querySelector('input[type="checkbox"]');
+  cb.checked = !cb.checked;
+  el.classList.toggle('checked', cb.checked);
+  saveState();
+  updateProgress();
+}
+
+function onCheck(cb) {
+  cb.parentElement.classList.toggle('checked', cb.checked);
+  saveState();
+  updateProgress();
+}
+
+function deleteItem(btn) {
+  btn.parentElement.remove();
+  saveState();
+  updateProgress();
+}
+
+function addFromRow(btn, listId) {
+  const input = btn.previousElementSibling;
+  const text = input.value.trim();
+  if (!text) return;
+  renderItem(listId, text, false);
+  input.value = '';
+  saveState();
+  updateProgress();
+}
+
+// Enter key on any add-input
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.classList.contains('add-input')) {
+    const btn = e.target.nextElementSibling;
+    if (btn) btn.click();
+  }
+});
+
+function clearChecked() {
+  document.querySelectorAll('.item.checked').forEach(el => el.remove());
+  saveState();
+  updateProgress();
+}
+
+function uncheckAll() {
+  document.querySelectorAll('.item').forEach(el => {
+    el.classList.remove('checked');
+    el.querySelector('input').checked = false;
+  });
+  saveState();
+  updateProgress();
+}
+
+function updateProgress() {
+  const all = document.querySelectorAll('.item input[type="checkbox"]');
+  const checked = document.querySelectorAll('.item input[type="checkbox"]:checked');
+  const total = all.length;
+  const done = checked.length;
+  const pct = total ? (done / total) * 100 : 0;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('countBadge').textContent = `${done} / ${total}`;
+  document.getElementById('doneMsg').style.display = (pct === 100 && total > 0) ? 'block' : 'none';
+}
+
+// ─── INIT ────────────────────────────────────────────────────
+initList();
+</script>
+</body>
+</html>
